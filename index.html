@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Casa Inteligente</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div class="card">
+        <h2>🏠 Casa Domótica</h2>
+        <p>Escribe una orden natural:</p>
+        
+        <input type="text" id="comando" placeholder="Ej: Enciende la luz de la sala..." onkeypress="handleEnter(event)">
+        <button onclick="enviar()">Enviar Instrucción</button>
+
+        <div id="resultado" class="status-box">
+            Esperando órdenes...
+        </div>
+    </div>
+
+    <script>
+        // Lógica de JavaScript
+        function handleEnter(e) {
+            if(e.key === 'Enter') enviar();
+        }
+
+        async function enviar() {
+            const input = document.getElementById('comando');
+            const resultado = document.getElementById('resultado');
+            const texto = input.value.trim();
+
+            if (!texto) return;
+
+            resultado.innerHTML = '<span class="loading">🧠 Procesando con IA y enviando a ROS...</span>';
+            
+            try {
+                // Conexión con tu backend Python
+                const response = await fetch('https://exoterically-unbeneficed-shawana.ngrok-free.dev/orden', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ texto: texto })
+                });
+
+                const data = await response.json();
+
+                if (data.status === "ok") {
+                    const zona = data.ia.zona.toUpperCase();
+                    const accion = data.ia.accion.toUpperCase() === 'ON' ? 'ENCENDIDO 💡' : 'APAGADO 🌑';
+                    
+                    resultado.innerHTML = `
+                        <div class="success">¡Éxito!</div>
+                        <br>Zona: <b>${zona}</b>
+                        <br>Acción: <b>${accion}</b>
+                        <br><small>Comando ROS: '${data.accion}'</small>
+                    `;
+                    input.value = ""; 
+                } else {
+                    resultado.innerHTML = `<span class="error">⚠️ Error: ${data.msg || "No se entendió la orden"}</span>`;
+                }
+
+            } catch (error) {
+                console.error(error);
+                resultado.innerHTML = `<span class="error">❌ Error de conexión. <br>¿Está corriendo 'python3 cerebro.py'?</span>`;
+            }
+        }
+    </script>
+
+</body>
+</html>
